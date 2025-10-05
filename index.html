@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente de Compra de Carros</title>
+    <!-- Carregamento do Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a fonte Inter como padrão */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e6f6f6; /* Fundo levemente ciano */
+        }
+        /* Estilos de carregamento simples para o botão */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Cor principal para botões e foco: Teal vibrante */
+        .bg-primary { background-color: #00A3A3; }
+        .hover\:bg-primary-dark:hover { background-color: #008484; }
+        .focus\:ring-primary { --tw-ring-color: #00A3A3; }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex flex-col items-center">
+
+    <div class="w-full max-w-4xl space-y-8">
+        <header class="text-center pt-4">
+            <h1 class="text-4xl font-extrabold text-gray-800">🚗 Assistente de Compra de Carros</h1>
+            <p class="text-gray-500 mt-2">Consulte FIPE, compare preços e audite seu financiamento em um só lugar.</p>
+        </header>
+
+        <!-- Seção 1: Consulta FIPE e Comparativo -->
+        <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-3 text-primary border-primary">1. Consulta FIPE e Comparativo de Preço</h2>
+
+            <!-- Formulário de Consulta FIPE -->
+            <form id="fipeForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                
+                <div class="md:col-span-1">
+                    <label for="make" class="block text-sm font-medium text-gray-700 mb-1">Marca</label>
+                    <input type="text" id="make" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition duration-150 shadow-sm" placeholder="Ex: Chevrolet">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label for="model" class="block text-sm font-medium text-gray-700 mb-1">Modelo</label>
+                    <input type="text" id="model" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition duration-150 shadow-sm" placeholder="Ex: Onix">
+                </div>
+                
+                <div class="md:col-span-1">
+                    <label for="year" class="block text-sm font-medium text-gray-700 mb-1">Ano</label>
+                    <input type="number" id="year" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition duration-150 shadow-sm" placeholder="Ex: 2022" min="1980" max="2025">
+                </div>
+
+                <div class="md:col-span-4">
+                    <!-- Botão de Busca -->
+                    <button type="submit" id="searchButton" class="w-full flex justify-center items-center py-3 px-4 border border-transparent text-lg font-semibold rounded-lg shadow-lg text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-primary focus:ring-opacity-50 transition duration-300 transform hover:scale-[1.005] active:scale-100">
+                        <span id="buttonText">Buscar Valor FIPE</span>
+                        <div id="loadingIndicator" class="loader hidden ml-3"></div>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Seção de Resultados e Comparação -->
+            <div id="resultsSection" class="mt-8 pt-6 border-t border-gray-200 hidden">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- Coluna 1: Resultado FIPE -->
+                    <div id="fipeResultContainer" class="bg-green-50 p-4 rounded-lg border border-green-200 text-center shadow-md">
+                        <p class="text-sm font-medium text-green-700">Valor Médio FIPE:</p>
+                        <p id="fipeValueDisplay" class="text-4xl font-extrabold text-green-600 mt-1">--</p>
+                        <p id="fipeCarDetails" class="text-gray-500 mt-2 text-sm"></p>
+                    </div>
+
+                    <!-- Coluna 2: Comparativo (Etapa 2) -->
+                    <div id="comparisonContainer" class="p-4 rounded-lg border border-gray-200 shadow-md">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">Comparar com Preço de Venda</h3>
+                        
+                        <label for="salePrice" class="block text-sm font-medium text-gray-700 mb-1">Valor de Venda do Carro (R$)</label>
+                        <input type="number" id="salePrice" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition duration-150 shadow-sm" placeholder="Ex: 80000.00" min="0">
+                        
+                        <button type="button" id="compareButton" class="mt-3 w-full py-2 text-sm font-semibold rounded-lg text-white bg-blue-500 hover:bg-blue-600 transition">
+                            Comparar Preço
+                        </button>
+
+                        <div id="comparisonResult" class="mt-4 p-3 rounded-lg text-center hidden">
+                            <p id="comparisonText" class="font-bold text-lg"></p>
+                            <p id="comparisonDetails" class="text-sm mt-1 text-gray-600"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Div para mensagens de erro ou não encontrado -->
+                <div id="messageBox" class="mt-4 p-4 rounded-lg text-center hidden"></div>
+
+            </div>
+        </div>
+        
+        <!-- Seção 2: Auditoria de Financiamento (Etapa 3) -->
+        <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-3 text-primary border-primary">2. Auditoria de Financiamento</h2>
+
+            <form id="loanForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Valor do Carro -->
+                <div>
+                    <label for="loanCarValue" class="block text-sm font-medium text-gray-700 mb-1">Valor do Carro (R$)</label>
+                    <input type="number" id="loanCarValue" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary shadow-sm" placeholder="Ex: 80000.00" min="0">
+                </div>
+                
+                <!-- Valor da Entrada -->
+                <div>
+                    <label for="downPayment" class="block text-sm font-medium text-gray-700 mb-1">Valor da Entrada (R$)</label>
+                    <input type="number" id="downPayment" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary shadow-sm" placeholder="Ex: 20000.00" min="0">
+                </div>
+                
+                <!-- Taxa de Juros -->
+                <div>
+                    <label for="interestRate" class="block text-sm font-medium text-gray-700 mb-1">Taxa de Juros (a.m. em %)</label>
+                    <input type="number" id="interestRate" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary shadow-sm" placeholder="Ex: 1.5" step="0.01" min="0">
+                </div>
+                
+                <!-- Quantidade de Parcelas -->
+                <div>
+                    <label for="installments" class="block text-sm font-medium text-gray-700 mb-1">Quantidade de Parcelas</label>
+                    <input type="number" id="installments" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary shadow-sm" placeholder="Ex: 48" min="1">
+                </div>
+
+                <!-- Valor da TAC -->
+                <div>
+                    <label for="tacValue" class="block text-sm font-medium text-gray-700 mb-1">Valor da TAC (R$)</label>
+                    <input type="number" id="tacValue" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary shadow-sm" placeholder="Ex: 800.00" min="0">
+                    <p class="text-xs text-gray-400 mt-1">Geralmente financiado no valor principal.</p>
+                </div>
+                
+                <!-- Botão de Cálculo -->
+                <div class="md:col-span-3">
+                    <button type="submit" id="calculateLoanButton" class="w-full flex justify-center items-center py-3 px-4 border border-transparent text-lg font-semibold rounded-lg shadow-lg text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-primary focus:ring-opacity-50 transition duration-300 transform mt-4">
+                        Calcular Parcela
+                    </button>
+                </div>
+            </form>
+
+            <!-- Resultado do Financiamento -->
+            <div id="loanResultSection" class="mt-8 pt-6 border-t border-gray-200 hidden">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Resultado da Parcela</h3>
+                
+                <div class="bg-blue-50 p-6 rounded-xl border border-blue-200 shadow-lg grid grid-cols-2 gap-4">
+                    <div class="col-span-2 md:col-span-1">
+                        <p class="text-sm font-medium text-blue-700">Valor Financiado (Principal + TAC):</p>
+                        <p id="loanPrincipalDisplay" class="text-2xl font-bold text-blue-600">R$ 0,00</p>
+                    </div>
+                    <div class="col-span-2 md:col-span-1">
+                        <p class="text-sm font-medium text-blue-700">Valor da Parcela Mensal:</p>
+                        <p id="loanInstallmentDisplay" class="text-4xl font-extrabold text-blue-800">R$ 0,00</p>
+                    </div>
+                    <div class="col-span-2">
+                        <p class="text-sm font-medium text-blue-700">Total Pago ao Final (Carro + Juros + TAC):</p>
+                        <p id="loanTotalPaidDisplay" class="text-xl font-bold text-blue-600">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // === Variáveis e Configurações Globais ===
+        const form = document.getElementById('fipeForm');
+        const resultsSection = document.getElementById('resultsSection');
+        const fipeValueDisplay = document.getElementById('fipeValueDisplay');
+        const fipeCarDetailsDisplay = document.getElementById('fipeCarDetails');
+        const fipeResultContainer = document.getElementById('fipeResultContainer');
+        const searchButton = document.getElementById('searchButton');
+        const buttonText = document.getElementById('buttonText');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const messageBox = document.getElementById('messageBox');
+        
+        // Elementos de Comparação (Etapa 2)
+        const comparisonContainer = document.getElementById('comparisonContainer');
+        const salePriceInput = document.getElementById('salePrice');
+        const compareButton = document.getElementById('compareButton');
+        const comparisonResult = document.getElementById('comparisonResult');
+        const comparisonText = document.getElementById('comparisonText');
+        const comparisonDetails = document.getElementById('comparisonDetails');
+
+        // Elementos de Financiamento (Etapa 3)
+        const loanForm = document.getElementById('loanForm');
+        const loanResultSection = document.getElementById('loanResultSection');
+        const loanPrincipalDisplay = document.getElementById('loanPrincipalDisplay');
+        const loanInstallmentDisplay = document.getElementById('loanInstallmentDisplay');
+        const loanTotalPaidDisplay = document.getElementById('loanTotalPaidDisplay');
+
+        let currentFIPEValue = null; // Armazena o valor FIPE numérico para o comparativo
+
+        // Banco de Dados Fictício (Simulação da Tabela FIPE)
+        const mockFIPEDatabase = [
+            // Note: Adicionamos o 'numericValue' para facilitar o cálculo do comparativo.
+            { make: "FORD", model: "KA", year: "2020", value: "R$ 45.000,00", numericValue: 45000.00 },
+            { make: "CHEVROLET", model: "ONIX", year: "2022", value: "R$ 78.500,00", numericValue: 78500.00 },
+            { make: "VOLKSWAGEN", model: "GOL", year: "2018", value: "R$ 32.000,00", numericValue: 32000.00 },
+            { make: "TOYOTA", model: "COROLLA", year: "2023", value: "R$ 145.900,00", numericValue: 145900.00 },
+            { make: "HONDA", model: "CIVIC", year: "2019", value: "R$ 102.300,00", numericValue: 102300.00 },
+            { make: "HYUNDAI", model: "HB20", year: "2021", value: "R$ 65.750,00", numericValue: 65750.00 },
+            { make: "FIAT", model: "ARGO", year: "2020", value: "R$ 54.000,00", numericValue: 54000.00 },
+        ];
+
+        /**
+         * Simula a busca do valor da Tabela FIPE.
+         */
+        function searchFIPE(make, model, year) {
+            return new Promise((resolve) => {
+                // Simula um delay de rede de 1.5s
+                setTimeout(() => {
+                    const searchMake = make.toUpperCase().trim();
+                    const searchModel = model.toUpperCase().trim();
+                    const searchYear = year.trim();
+
+                    const result = mockFIPEDatabase.find(car => 
+                        car.make === searchMake && 
+                        car.model === searchModel && 
+                        car.year === searchYear
+                    );
+                    
+                    if (result) {
+                        resolve({ formatted: result.value, numeric: result.numericValue });
+                    } else {
+                        resolve(null); 
+                    }
+                }, 1500); 
+            });
+        }
+        
+        /**
+         * Formata um número para o formato de moeda Real (R$).
+         * @param {number} value - O valor numérico.
+         * @returns {string} O valor formatado.
+         */
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+
+        // === Etapa 1: Busca FIPE ===
+        async function handleFipeSearch(event) {
+            event.preventDefault();
+
+            // Reseta a interface e esconde seções
+            messageBox.classList.add('hidden');
+            resultsSection.classList.add('hidden');
+            comparisonContainer.classList.add('hidden');
+            comparisonResult.classList.add('hidden');
+            currentFIPEValue = null;
+            
+            // Define o estado de carregamento
+            searchButton.disabled = true;
+            buttonText.textContent = 'Buscando...';
+            loadingIndicator.classList.remove('hidden');
+
+            const make = document.getElementById('make').value;
+            const model = document.getElementById('model').value;
+            const year = document.getElementById('year').value;
+            
+            try {
+                const fipeData = await searchFIPE(make, model, year);
+
+                resultsSection.classList.remove('hidden');
+                
+                if (fipeData) {
+                    currentFIPEValue = fipeData.numeric;
+
+                    // Atualiza o resultado FIPE
+                    fipeValueDisplay.textContent = fipeData.formatted;
+                    fipeCarDetailsDisplay.textContent = `${make} ${model} - Ano ${year}`;
+                    fipeResultContainer.className = 'bg-green-50 p-4 rounded-lg border border-green-200 text-center shadow-md';
+                    
+                    // Exibe a seção de comparação
+                    comparisonContainer.classList.remove('hidden');
+
+                } else {
+                    // Carro não encontrado
+                    fipeValueDisplay.textContent = 'Não Encontrado';
+                    fipeCarDetailsDisplay.textContent = `${make} ${model} ${year}`;
+                    fipeResultContainer.className = 'bg-red-50 p-4 rounded-lg border border-red-200 text-center shadow-md';
+                    showMessage(`Não foi possível encontrar o valor FIPE para este veículo.`, 'bg-yellow-100 border-yellow-300 text-yellow-800');
+                    comparisonContainer.classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error("Erro na busca da FIPE:", error);
+                fipeValueDisplay.textContent = 'Erro';
+                showMessage('Ocorreu um erro ao tentar buscar o valor. Tente novamente.', 'bg-red-100 border-red-300 text-red-800');
+            } finally {
+                // Restaura o estado do botão
+                searchButton.disabled = false;
+                buttonText.textContent = 'Buscar Valor FIPE';
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+        
+        // === Etapa 2: Comparativo de Preços ===
+        function handlePriceComparison() {
+            if (currentFIPEValue === null) {
+                showMessage("Por favor, realize a busca FIPE primeiro.", 'bg-red-100 border-red-300 text-red-800');
+                return;
+            }
+
+            const salePrice = parseFloat(salePriceInput.value);
+
+            if (isNaN(salePrice) || salePrice <= 0) {
+                showMessage("Insira um valor de venda válido.", 'bg-red-100 border-red-300 text-red-800');
+                comparisonResult.classList.add('hidden');
+                return;
+            }
+
+            // Garante que a mensagem anterior de erro está escondida
+            messageBox.classList.add('hidden');
+            
+            const diff = salePrice - currentFIPEValue;
+            const percentage = (diff / currentFIPEValue) * 100;
+            const formattedPercentage = Math.abs(percentage).toFixed(2);
+
+            comparisonResult.classList.remove('hidden');
+            
+            let resultClasses, resultText, detailText;
+
+            if (percentage > 5) {
+                // Mais de 5% acima da FIPE
+                resultClasses = 'bg-red-100 border-red-300 text-red-700';
+                resultText = `${formattedPercentage}% ACIMA da FIPE`;
+                detailText = `O valor de venda (${formatCurrency(salePrice)}) está muito alto.`;
+            } else if (percentage >= 0) {
+                // Entre 0% e 5% acima da FIPE (considerado justo/negociável)
+                resultClasses = 'bg-yellow-100 border-yellow-300 text-yellow-700';
+                resultText = `${formattedPercentage}% Acima da FIPE`;
+                detailText = `O valor está próximo da FIPE e dentro da margem de negociação.`;
+            } else if (percentage < -10) {
+                // Mais de 10% abaixo da FIPE (pode indicar urgência ou problema)
+                resultClasses = 'bg-yellow-100 border-yellow-300 text-yellow-800';
+                resultText = `${formattedPercentage}% ABAIXO da FIPE`;
+                detailText = `O valor pode indicar uma oportunidade, mas verifique o estado do veículo.`;
+            } else {
+                // Entre 0% e 10% abaixo da FIPE (boa compra)
+                resultClasses = 'bg-green-100 border-green-300 text-green-700';
+                resultText = `${formattedPercentage}% Abaixo da FIPE`;
+                detailText = `Excelente oportunidade, o valor é atrativo.`;
+            }
+
+            comparisonResult.className = `mt-4 p-3 rounded-lg text-center ${resultClasses}`;
+            comparisonText.textContent = resultText;
+            comparisonDetails.textContent = detailText;
+        }
+
+        // === Etapa 3: Auditoria de Financiamento (Fórmula PMT) ===
+        function calculateLoanPayment(event) {
+            event.preventDefault();
+
+            // 1. Coletar e validar dados
+            const carValue = parseFloat(document.getElementById('loanCarValue').value);
+            const downPayment = parseFloat(document.getElementById('downPayment').value);
+            const ratePercent = parseFloat(document.getElementById('interestRate').value);
+            const periods = parseInt(document.getElementById('installments').value);
+            const tac = parseFloat(document.getElementById('tacValue').value);
+
+            if (isNaN(carValue) || isNaN(downPayment) || isNaN(ratePercent) || isNaN(periods) || isNaN(tac) || carValue <= 0 || periods <= 0) {
+                showMessage("Por favor, preencha todos os campos do financiamento com valores válidos.", 'bg-red-100 border-red-300 text-red-800');
+                loanResultSection.classList.add('hidden');
+                return;
+            }
+
+            // 2. Preparar dados para o cálculo
+            const principalBase = carValue - downPayment;
+            
+            if (principalBase < 0) {
+                showMessage("A entrada não pode ser maior que o valor do carro.", 'bg-red-100 border-red-300 text-red-800');
+                loanResultSection.classList.add('hidden');
+                return;
+            }
+
+            // O valor da TAC é geralmente adicionado ao principal financiado
+            const principal = principalBase + tac;
+            
+            // Taxa de juros mensal em decimal (ex: 1.5% -> 0.015)
+            const rateMonthly = ratePercent / 100;
+            
+            // 3. Aplicar a Fórmula PMT (Payment Per Period) - Tabela Price
+            let installmentValue;
+            let totalPaid;
+
+            if (rateMonthly === 0) {
+                // Se a taxa for zero (financiamento sem juros)
+                installmentValue = principal / periods;
+                totalPaid = principal + downPayment;
+            } else {
+                // Fórmula PMT: i * P / [1 - (1 + i)^-n]
+                const i = rateMonthly;
+                const P = principal;
+                const n = periods;
+                
+                // [1 - (1 + i)^-n]
+                const denominator = 1 - Math.pow(1 + i, -n); 
+                
+                // Cálculo da Parcela
+                installmentValue = (i * P) / denominator;
+                
+                // Cálculo do Total Pago
+                const totalFinancedPayment = installmentValue * periods;
+                totalPaid = totalFinancedPayment + downPayment;
+            }
+
+            // 4. Exibir resultados
+            loanPrincipalDisplay.textContent = formatCurrency(principal);
+            loanInstallmentDisplay.textContent = formatCurrency(installmentValue);
+            loanTotalPaidDisplay.textContent = formatCurrency(totalPaid);
+            
+            loanResultSection.classList.remove('hidden');
+            messageBox.classList.add('hidden');
+        }
+        
+        // Exibe uma mensagem de feedback no messageBox
+        function showMessage(text, classes) {
+            messageBox.textContent = text;
+            messageBox.className = `mt-4 p-4 rounded-lg text-center ${classes}`;
+            messageBox.classList.remove('hidden');
+        }
+
+        // === Adiciona Listeners ===
+        form.addEventListener('submit', handleFipeSearch);
+        compareButton.addEventListener('click', handlePriceComparison);
+        loanForm.addEventListener('submit', calculateLoanPayment);
+    </script>
+</body>
+</html>
